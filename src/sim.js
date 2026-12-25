@@ -10,7 +10,7 @@ export const STEP = 1 / 60;
 
 const G = 18;            // slope acceleration
 const G_AIR = 20;        // falling acceleration
-const HILL_LOW = 0.2, HILL_HIGH = 1.32;
+const HILL_LOW = 0.2, HILL_HIGH = 1.45;
 const R_LOW = 1.55, R_HIGH = 2.15;
 const HILL_SPEED = 11;
 const HOP_RADIUS = 2.6;
@@ -151,15 +151,14 @@ export class Sim {
     const K = KINDS[kind];
     const s = {
       id: this.nextId++, kind, color, x, z, y: y ?? this.heightAt(x, z), vx: 0, vy: 0, vz: 0,
-      r: K.r, m: K.m, air: y != null, state: 'live', t: 0, calm: 1, face: this.rand() * 6.28, boo: 0, dropping: y != null,
+      r: K.r, m: K.m, air: y != null, state: 'live', t: 0, calm: 1, face: Math.PI / 2 + (this.rand() - 0.5) * 2, boo: 0, dropping: y != null,
     };
     this.flock.push(s);
     return s;
   }
 
   // ---- stepping -------------------------------------------------------------------------------
-  step() {
-    const dt = STEP;
+  step(dt = STEP) {
     this.time += dt;
     this.stepHill(dt);
     this.updateField(dt);
