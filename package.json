@@ -1,0 +1,16 @@
+{
+  "name": "be-the-hill",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Be the Hill - you are the hill under the quilt. Roll the sheep to sleep. HTML5 / WebGL.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/test-sim.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/grandstander": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
