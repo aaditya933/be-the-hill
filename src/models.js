@@ -80,9 +80,9 @@ export function buttonGeometry() {
 }
 
 export function postGeometry() {
-  const s = new THREE.Shape(); s.moveTo(-0.085, 0); s.lineTo(0.085, 0); s.lineTo(0.085, 0.56); s.lineTo(0, 0.7); s.lineTo(-0.085, 0.56); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.09, bevelEnabled: true, bevelSize: 0.018, bevelThickness: 0.018, bevelSegments: 2 });
-  g.translate(0, -0.05, -0.045); g.deleteAttribute('uv'); return g;
+  // chunky and round, so a fence still reads when it runs straight away from the camera
+  const pts = [[0, 0.76], [0.07, 0.7], [0.125, 0.6], [0.13, 0.56], [0.12, 0.52], [0.12, -0.05]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.LatheGeometry(pts.reverse(), 12); g.deleteAttribute('uv'); return g;
 }
 
 export function makeChild() {

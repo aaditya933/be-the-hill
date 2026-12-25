@@ -6,11 +6,16 @@
   "description": "Be the Hill - you are the hill under the quilt. Roll the sheep to sleep. HTML5 / WebGL.",
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node tools/test-sim.mjs"
+    "test": "node tools/test-sim.mjs",
+    "test:browser": "node tools/test-browser.mjs",
+    "covers": "node tools/make-covers.mjs",
+    "previews": "node tools/make-previews.mjs landscape && node tools/make-previews.mjs portrait",
+    "package": "npm run build && node tools/package.mjs"
   },
   "devDependencies": {
     "@fontsource/grandstander": "^5.3.1",
     "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
     "three": "^0.188.0"
   }
 }

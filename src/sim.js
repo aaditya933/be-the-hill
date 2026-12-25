@@ -12,8 +12,9 @@ const G = 18;            // slope acceleration
 const G_AIR = 20;        // falling acceleration
 const HILL_LOW = 0.2, HILL_HIGH = 1.45;
 const R_LOW = 1.55, R_HIGH = 2.15;
-const HILL_SPEED = 11;
-const HOP_RADIUS = 2.6;
+const SNEAK_SPEED = 14, HILL_SPEED = 7.5; // a raised hill is slower, so it sweeps sheep along instead of slipping under them
+const SWEEP = 2.6;       // extra push from the leading side of a moving hill
+const HOP_RADIUS = 2.75;
 const HOP_COOLDOWN = 0.5;
 const PILLOW_X = 7.55;   // the pillow end of the bed is a soft wall, not an edge
 
@@ -176,7 +177,7 @@ export class Sim {
     h.cool = Math.max(0, h.cool - dt);
     h.hopT += dt;
     const dx = h.tx - h.x, dz = h.tz - h.z, d = Math.hypot(dx, dz);
-    const want = Math.min(HILL_SPEED, d * 16);
+    const want = Math.min(SNEAK_SPEED + (HILL_SPEED - SNEAK_SPEED) * Math.min(1, h.raise * 1.3), d * 16);
     const k = 1 - Math.exp(-22 * dt);
     const wx = d > 1e-4 ? (dx / d) * want : 0, wz = d > 1e-4 ? (dz / d) * want : 0;
     h.vx += (wx - h.vx) * k; h.vz += (wz - h.vz) * k;
@@ -209,13 +210,16 @@ export class Sim {
       if (s.air) {
         s.vy -= G_AIR * dt;
         if (s.dropping && s.vy < -5) s.vy = -5;
+        // sheep are a little shy of the edge while in the air, which forgives sloppy hops
+        if (s.kind !== 'wolf') { const shy = Math.exp(-5 * dt); if (Math.abs(s.z) > 3.9 && s.z * s.vz > 0) s.vz *= shy; if (s.x < -6.9 && s.vx < 0) s.vx *= shy; }
         s.x += s.vx * dt; s.z += s.vz * dt; s.y += s.vy * dt;
         const off = this.offBed(s);
         const g = this.heightAt(s.x, s.z);
         if (off) { if (s.y < 0.1) this.tip(s); }
         else if (s.y <= g) {
           s.y = g;
-          if (s.vy < -3.2) { s.vy *= -0.32; s.vx *= 0.8; s.vz *= 0.8; this.emit('land', { x: s.x, z: s.z, kind: s.kind, drop: s.dropping }); s.dropping = false; }
+          if (s.vy > 0) { /* the rising hill is still carrying it: keep the launch speed */ }
+          else if (s.vy < -3.2) { s.vy *= -0.32; s.vx *= 0.8; s.vz *= 0.8; this.emit('land', { x: s.x, z: s.z, kind: s.kind, drop: s.dropping }); s.dropping = false; }
           else { s.vy = 0; s.air = false; s.dropping = false; }
         }
       } else {
@@ -226,7 +230,9 @@ export class Sim {
         let sp = Math.hypot(s.vx, s.vz);
         if (sp < 0.12 && slope < K.muS) { s.vx = s.vz = 0; sp = 0; }
         else {
-          const f = (-G * K.slope) / (1 + slope * slope);
+          const dx = s.x - this.hill.x, dz = s.z - this.hill.z, onHill = this.hill.raise > 0.3 && dx * dx + dz * dz < this.hill.radius ** 2;
+          const rise = onHill ? Math.max(0, -(this.hill.vx * gx + this.hill.vz * gz)) : 0;
+          const f = (-G * K.slope) / (1 + slope * slope) - rise * SWEEP;
           s.vx += gx * f * dt; s.vz += gz * f * dt;
           sp = Math.hypot(s.vx, s.vz);
           const loss = K.muK * G * dt + sp * K.drag * dt;
@@ -283,7 +289,8 @@ export class Sim {
 
   collideStatic(s) {
     const g = this.heightAt(s.x, s.z), lift = s.y - g;
-    if (lift < FENCE_H) for (const f of this.fences) {
+    // on the way up a hopping sheep tucks its legs and only just needs to clear the fence
+    if (lift < (s.air && s.vy > 0 ? 0.12 : FENCE_H)) for (const f of this.fences) {
       const ex = f.bx - f.ax, ez = f.bz - f.az, L2 = ex * ex + ez * ez;
       const t = clamp(((s.x - f.ax) * ex + (s.z - f.az) * ez) / L2, 0, 1);
       const dx = s.x - (f.ax + ex * t), dz = s.z - (f.az + ez * t), d2 = dx * dx + dz * dz, R = s.r + 0.07;

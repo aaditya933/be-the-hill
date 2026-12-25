@@ -43,7 +43,7 @@ function layout() {
 }
 
 // ---- starting things ----------------------------------------------------------------------------
-function begin(level, opts) { sim = new Sim(level, opts); scene.reset(sim); scene.sleep = 0; slow = 1; slowT = 0; endT = 0; tip = null; window.__sim = undefined; }
+function begin(level, opts) { sim = new Sim(level, opts); scene.reset(sim); scene.sleep = 0; slow = 1; slowT = 0; endT = 0; tip = null; }
 
 function startLevel(i) {
   mode = 'level'; levelIx = i; bot = null; begin(LEVELS[i], { seed: i + 1 }); scene.setTheme(themeOf(i)); screen = 'play'; hud(); portal.start(); setTip(LEVELS[i].tip); layout();
@@ -127,16 +127,16 @@ function updateTip(dt) {
 
 // ---- results ------------------------------------------------------------------------------------
 function levelDone(win) {
-  portal.stop(); screen = 'over'; const s = sim.stars(), before = totalStars(), last = levelIx === LEVELS.length - 1; let extra = '';
+  portal.stop(); screen = 'over'; const s = sim.stars(), before = totalStars(), last = levelIx === LEVELS.length - 1; let extra = '', won = null;
   if (win) {
     save.data.stars[levelIx] = Math.max(save.data.stars[levelIx] || 0, s); const T = totalStars(), f = FRIENDS.find((q) => q.stars > before && q.stars <= T); writeSave();
-    if (f) { extra = `<div class="unlock"><span>New hill shape: <b>${f.name}</b></span><button class="patch gold" data-a="wear">Wear it</button></div><br>`; setTimeout(() => audio.unlock2(), 1400); portal.celebrate(); on.f = f; }
+    if (f) { extra = `<div class="unlock"><span>New hill shape: <b>${f.name}</b></span><button class="patch gold" data-a="wear">Wear it</button></div><br>`; setTimeout(() => audio.unlock2(), 1400); portal.celebrate(); won = f; }
     for (let i = 0; i < s; i++) setTimeout(() => audio.star(i), 250 + i * 260);
   } else audio.lose();
   $('.tip')?.remove(); $('.hand')?.remove();
   const node = el(`<div class="veil clear" style="align-items:center"><div class="card">${win ? `<div class="stars" role="img" aria-label="${s} of 3 stars">${[0, 1, 2].map((i) => `<i class="${i < s ? 'on' : ''}" style="animation-delay:${0.2 + i * 0.26}s">${I.star}</i>`).join('')}</div><h2>${last ? 'Every night asleep!' : ['', 'Asleep at last', 'Sleeping soundly', 'Sweet dreams!'][s]}</h2>` : '<h2 style="margin-top:12px">Wide awake!</h2><p>Too many sheep rolled off the bed.</p>'}${extra}
     <div class="row"><button class="patch" data-a="home" aria-label="Menu">${I.home}</button><button class="patch ${win ? '' : 'coral big'}" data-a="retry" aria-label="Try again">${I.retry}${win ? '' : '<span>Try again</span>'}</button>${win ? `<button class="patch coral big" data-a="next"><span>${last ? 'Sleepless mode' : 'Next night'}</span>${I.next}</button>` : ''}</div></div></div>`);
-  ui.append(on(node, { '[data-a=home]': menu, '[data-a=retry]': again, '[data-a=next]': next, '[data-a=wear]': (b) => { setFriend(on.f.id); b.textContent = 'Wearing it'; sim.hill.hopT = 0; } }));
+  ui.append(on(node, { '[data-a=home]': menu, '[data-a=retry]': again, '[data-a=next]': next, '[data-a=wear]': (b) => { setFriend(won.id); b.textContent = 'Wearing it'; sim.hill.hopT = 0; } }));
 }
 const next = () => (levelIx === LEVELS.length - 1 ? startEndless(false) : startLevel(levelIx + 1));
 

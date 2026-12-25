@@ -3,6 +3,7 @@ export class Bot {
   constructor(sim, { skill = 1, seed = 1 } = {}) { this.sim = sim; this.skill = skill; this.t = 0; this.target = null; this.mode = 'go'; this.r = seed; this.stuck = 0; this.tapT = 0; }
   rnd() { this.r = (this.r * 16807) % 2147483647; return this.r / 2147483647; }
   goal(s) {
+    for (const [x, z] of this.sim.level.way || []) if (s.x < x) return { x: x + 0.4, z, r: 0 };
     let best = null, bd = 1e9;
     for (const m of this.sim.moons) if (!s.color || !m.color || m.color === s.color) { const d = Math.hypot(m.x - s.x, m.z - s.z); if (d < bd) { bd = d; best = m; } }
     return best;
